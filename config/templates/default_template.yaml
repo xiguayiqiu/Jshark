@@ -1,0 +1,42 @@
+# ===============================================
+# Jshark 默认配置模板
+# 模板类型: 默认 (平衡性能和检测能力)
+# ===============================================
+
+# 基本检测阈值配置
+portScanThreshold: 15
+bruteForceThreshold: 8
+ddosThreshold: 150
+timeWindowMs: 60000
+dnsPacketThreshold: 30
+dnsResponseSizeThreshold: 2000
+largePacketSizeThreshold: 3000
+dataTransferThreshold: 500000
+encryptedPacketThreshold: 10
+
+# 检测规则开关配置
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: true
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: true
+
+# 高级检测配置
+useAdvancedDetection: true
+hybridMode: true
+mlClassifierType: "J48"
+
+# 自定义规则配置
+customRules:
+  - name: "SQL注入尝试检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*\\bFROM\\b.*(?i)(WHERE|ORDER BY|GROUP BY|HAVING|UNION)"
+    severity: "high"
+    description: "检测常见的SQL注入攻击模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark默认配置模板"
+templateType: "DEFAULT"

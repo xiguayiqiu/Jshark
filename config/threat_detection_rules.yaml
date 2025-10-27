@@ -1,0 +1,174 @@
+# ===============================================
+# Jshark 网络威胁检测配置示例
+# ===============================================
+#
+# 本文件展示如何正确编写威胁检测配置文件
+# 每个配置项都有详细的注释说明
+#
+# 使用说明:
+# 1. 将此文件重命名为 'threat_detection_rules.yaml'
+# 2. 放置在 'config/' 目录下
+# 3. 根据实际网络环境调整参数
+# 4. 启动Jshark应用程序
+#
+# 创建时间: 2024-01-01
+
+
+# ===============================================
+# 1. ���������ֵ����
+# ===============================================
+
+# �˿�ɨ������ֵ
+# ˵��: ��ʱ�䴰���ڼ�⵽�Ķ˿�ɨ�������ֵ
+# ����ֵ: 10-20 (���������ģ����)
+portScanThreshold: 15
+
+# �����ƽ�����ֵ
+# ˵��: ��ʱ�䴰���ڼ�⵽�ĵ�¼ʧ�ܴ�����ֵ
+# ����ֵ: 5-10 (���ݷ������͵���)
+bruteForceThreshold: 8
+
+# DDoS���������ֵ
+# ˵��: ��ʱ�䴰���ڼ�⵽��DDoS�������ݰ�������ֵ
+# ����ֵ: 100-200 (���ݴ�������)
+ddosThreshold: 150
+
+# ʱ�䴰�ڣ����룩
+# ˵��: ͳ�Ƽ�����ݵ�ʱ�䴰�ڳ���
+# ����ֵ: 30000-120000 (30��-2����)
+timeWindowMs: 60000
+
+# DNS���ݰ���ֵ
+# ˵��: DNS��ѯƵ����ֵ
+# ����ֵ: 20-50
+dnsPacketThreshold: 30
+
+# DNS��Ӧ��С��ֵ���ֽڣ�
+# ˵��: DNS��Ӧ���ݰ���С��ֵ
+# ����ֵ: 1500-3000
+dnsResponseSizeThreshold: 2000
+
+# �����ݰ���ֵ���ֽڣ�
+# ˵��: �����ݰ���С��ֵ
+# ����ֵ: 2000-5000
+largePacketSizeThreshold: 3000
+
+# ���ݴ�����ֵ���ֽڣ�
+# ˵��: ���ݴ�������ֵ
+# ����ֵ: 300000-1000000
+dataTransferThreshold: 500000
+
+# �������ݰ���ֵ
+# ˵��: �������ݰ�������ֵ
+# ����ֵ: 5-15
+encryptedPacketThreshold: 10
+
+# ===============================================
+# 2. �����򿪹�����
+# ===============================================
+
+# ���ö˿�ɨ����
+enablePortScanDetection: true
+
+# ���ñ����ƽ���
+enableBruteForceDetection: true
+
+# ����DDoS�������
+enableDDoSDetection: true
+
+# ���÷��乥�����
+enableReflectionDetection: true
+
+# ����ע�빥�����
+enableInjectionDetection: true
+
+# ����������ȡ���
+enableDataTheftDetection: true
+
+# ���������������
+enableRansomwareDetection: true
+
+# ===============================================
+# 3. �߼��������
+# ===============================================
+
+# ʹ�ø߼��������
+useAdvancedDetection: true
+
+# ���û�ϼ��ģʽ
+hybridMode: true
+
+# ����ѧϰ����������
+mlClassifierType: "J48"
+
+# ===============================================
+# 4. �Զ����������
+# ===============================================
+
+# �Զ�������б�
+# ��ʽ˵��:
+#   - name: ��������
+#     pattern: �������ʽģʽ
+#     severity: ��в����low/medium/high/critical��
+#     description: ��������
+#     category: �������
+customRules:
+  - name: "SQLע�볢�Լ��"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*\\bFROM\\b.*(?i)(WHERE|ORDER BY|GROUP BY|HAVING|UNION)"
+    severity: "high"
+    description: "��ⳣ����SQLע�빥��ģʽ"
+    category: "injection"
+  
+  - name: "XSS�������Լ��"
+    pattern: "(?i)<script.*?>.*?</script>|javascript:|onerror=|onload=|onclick="
+    severity: "high"
+    description: "����վ�ű�����ģʽ"
+    category: "injection"
+  
+  - name: "命令注入尝试检测"
+    pattern: "(?i)(\\|\\||\\&\\&|;|\\x0a|\\x0d|\\$\\(|\\$\\{)).*(cat|ls|whoami|wget|curl|grep|awk|cut)"
+    severity: "high"
+    description: "检测命令注入攻击模式"
+    category: "injection"
+  
+  - name: "�����ƽⳢ������"
+    pattern: "(?i)(Failed|failure|rejected|invalid|authentication error|login error).*(password|credential|username)"
+    severity: "medium"
+    description: "����¼ʧ����ص���־ģʽ"
+    category: "brute_force"
+  
+  - name: "�����ļ����ʳ���"
+    pattern: "(?i)(/etc/passwd|/etc/shadow|/proc/self/environ|web.config|wp-config|.htaccess|.git/|.svn/|backup)"
+    severity: "medium"
+    description: "���������ļ���Ŀ¼�ķ��ʳ���"
+    category: "reconnaissance"
+
+# ===============================================
+# ����ʹ��˵��
+# ===============================================
+
+# ��Ҫ��ʾ:
+# 1. �޸����ú���Ҫ���¼��ز�����Ч
+# 2. ������������������ǰ���г�ֲ���
+# 3. ���ڱ��������ļ�
+# 4. ����ʵ�����绷����������
+# 5. ���ϵͳ���ܣ�ȷ�����������������
+
+# ���ð汾
+configVersion: "2.0"
+
+# ��������
+configDescription: "Jshark������в�������ʾ���ļ�"
+
+# ���û���
+applicableEnvironments:
+  - "��ҵ����"
+  - "��������"
+  - "�ƻ���"
+  - "�������"
+
+# ����ά����Ϣ
+maintenance:
+  lastUpdated: "Mon Oct 27"
+  maintainer: "Jshark��ȫ�Ŷ�"
+  contact: "security@example.com"

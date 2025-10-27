@@ -1,0 +1,371 @@
+# ===============================================
+# Jshark 网络威胁检测详细配置
+# ===============================================
+# 创建时间: 2024年
+# 版本: 2.0
+# 描述: 超详细的网络威胁检测配置，包含完整的检测规则和阈值设置
+
+# ===============================================
+# 1. 基础检测阈值配置
+# ===============================================
+
+# 端口扫描检测阈值
+portScanThreshold: 15
+  # 说明: 在时间窗口内检测到的不同端口连接数量阈值
+  # 建议值: 10-20 (根据网络规模调整)
+
+# 暴力破解检测阈值  
+bruteForceThreshold: 8
+  # 说明: 同一目标IP在时间窗口内的失败连接尝试次数阈值
+  # 建议值: 5-10 (根据服务类型调整)
+
+# DDoS攻击检测阈值
+ddosThreshold: 150
+  # 说明: 时间窗口内来自不同源IP的相同目标连接数量阈值
+  # 建议值: 100-200 (根据网络带宽调整)
+
+# 检测时间窗口（毫秒）
+timeWindowMs: 60000
+  # 说明: 威胁检测的时间窗口大小
+  # 建议值: 30000-120000 (1-2分钟)
+
+# ===============================================
+# 2. 协议特定检测阈值
+# ===============================================
+
+# DNS相关检测阈值
+dnsPacketThreshold: 30
+  # 说明: 时间窗口内DNS查询包数量阈值（检测DNS放大攻击）
+  # 建议值: 20-50
+
+dnsResponseSizeThreshold: 2000
+  # 说明: DNS响应包大小阈值（检测DNS隧道）
+  # 建议值: 1500-3000
+
+# 数据包大小相关阈值
+largePacketSizeThreshold: 3000
+  # 说明: 大数据包大小阈值（检测数据泄露）
+  # 建议值: 2000-5000
+
+dataTransferThreshold: 500000
+  # 说明: 单个会话数据传输量阈值（检测数据窃取）
+  # 建议值: 300000-1000000
+
+# 加密流量检测阈值
+encryptedPacketThreshold: 10
+  # 说明: 加密数据包比例阈值（检测加密隧道）
+  # 建议值: 5-15
+
+# ===============================================
+# 3. 检测规则启用/禁用配置
+# ===============================================
+
+# 端口扫描检测
+enablePortScanDetection: true
+  # 说明: 启用TCP/UDP端口扫描检测
+  # 影响: 检测SYN扫描、Connect扫描、UDP扫描等
+
+# 暴力破解检测
+enableBruteForceDetection: true
+  # 说明: 启用暴力破解攻击检测
+  # 影响: 检测SSH、FTP、Telnet等服务的暴力破解
+
+# DDoS攻击检测
+enableDDoSDetection: true
+  # 说明: 启用分布式拒绝服务攻击检测
+  # 影响: 检测SYN Flood、UDP Flood、ICMP Flood等
+
+# 反射放大攻击检测
+enableReflectionDetection: true
+  # 说明: 启用反射放大攻击检测
+  # 影响: 检测NTP、DNS、SNMP等反射攻击
+
+# 注入攻击检测
+enableInjectionDetection: true
+  # 说明: 启用各种注入攻击检测
+  # 影响: 检测SQL注入、命令注入、XSS等
+
+# 数据窃取检测
+enableDataTheftDetection: true
+  # 说明: 启用数据窃取行为检测
+  # 影响: 检测大文件传输、敏感数据外传等
+
+# 勒索软件检测
+enableRansomwareDetection: true
+  # 说明: 启用勒索软件活动检测
+  # 影响: 检测文件加密行为、勒索通信模式等
+
+# ===============================================
+# 4. 高级检测引擎配置
+# ===============================================
+
+# 使用高级检测引擎
+useAdvancedDetection: true
+  # 说明: 启用基于机器学习和行为分析的高级检测
+  # 影响: 提高检测准确性，但增加计算资源消耗
+
+# 混合检测模式
+hybridMode: true
+  # 说明: 启用传统规则+机器学习混合检测模式
+  # 影响: 结合规则检测和AI检测的优势
+
+# 机器学习分类器类型
+mlClassifierType: "J48"
+  # 说明: 使用的机器学习算法类型
+  # 可选值: "J48"（决策树）、"RandomForest"、"SVM"、"NaiveBayes"
+  # 建议: J48适合大多数场景，RandomForest适合复杂网络
+
+# ===============================================
+# 5. 自定义检测规则
+# ===============================================
+
+customRules:
+  # 规则1: SQL注入攻击检测
+  - name: "SQL注入攻击检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*\\bFROM\\b.*(?i)(WHERE|ORDER BY|GROUP BY|HAVING|UNION)"
+    severity: "high"
+    description: "检测常见的SQL注入攻击模式，包括SELECT注入、UNION注入等"
+    category: "injection"
+    confidence: 0.85
+    action: "alert"
+    
+  # 规则2: XSS跨站脚本攻击检测
+  - name: "XSS跨站脚本攻击检测"
+    pattern: "(?i)<script.*?>.*?</script>|javascript:|onerror=|onload=|onclick="
+    severity: "high"
+    description: "检测跨站脚本攻击模式，包括脚本标签和事件处理器"
+    category: "injection"
+    confidence: 0.80
+    action: "alert"
+    
+  # 规则3: 命令注入攻击检测
+  - name: "命令注入攻击检测"
+    pattern: "(?i)(\\|\\||\\&\\&|;|\\\\x0a|\\\\x0d|\\$\\(|\\$\\{)).*(cat|ls|whoami|wget|curl|grep|awk|cut)"
+    severity: "critical"
+    description: "检测命令注入攻击模式，包括管道符、分号、反引号等"
+    category: "injection"
+    confidence: 0.90
+    action: "block"
+    
+  # 规则4: 暴力破解特征检测
+  - name: "暴力破解特征检测"
+    pattern: "(?i)(Failed|failure|rejected|invalid|authentication error|login error).*(password|credential|username)"
+    severity: "medium"
+    description: "检测登录失败相关的日志模式，识别暴力破解尝试"
+    category: "brute_force"
+    confidence: 0.75
+    action: "alert"
+    
+  # 规则5: 敏感文件访问检测
+  - name: "敏感文件访问检测"
+    pattern: "(?i)(/etc/passwd|/etc/shadow|/proc/self/environ|web.config|wp-config|.htaccess|.git/|.svn/|backup)"
+    severity: "medium"
+    description: "检测对敏感文件或目录的访问尝试，包括配置文件、备份文件等"
+    category: "reconnaissance"
+    confidence: 0.70
+    action: "alert"
+    
+  # 规则6: 恶意软件通信检测
+  - name: "恶意软件通信检测"
+    pattern: "(?i)(botnet|malware|trojan|virus|ransomware).*(command|control|C2|beacon)"
+    severity: "high"
+    description: "检测恶意软件通信特征，包括C2服务器通信模式"
+    category: "malware"
+    confidence: 0.85
+    action: "block"
+    
+  # 规则7: 数据泄露检测
+  - name: "数据泄露检测"
+    pattern: "(?i)(credit.?card|social.?security|SSN|password|secret|confidential)"
+    severity: "critical"
+    description: "检测敏感信息传输模式，包括信用卡号、密码等"
+    category: "data_theft"
+    confidence: 0.88
+    action: "block"
+    
+  # 规则8: 网络侦察检测
+  - name: "网络侦察检测"
+    pattern: "(?i)(nmap|nessus|metasploit|reconnaissance|scanning|enumeration)"
+    severity: "low"
+    description: "检测网络侦察工具和活动特征"
+    category: "reconnaissance"
+    confidence: 0.65
+    action: "alert"
+
+# ===============================================
+# 6. 性能优化配置
+# ===============================================
+
+# 数据包处理缓冲区大小
+packetBufferSize: 1000
+  # 说明: 内存中缓存的数据包数量
+  # 建议值: 500-2000 (根据内存大小调整)
+
+# 威胁检测线程数
+detectionThreads: 4
+  # 说明: 并行处理威胁检测的线程数量
+  # 建议值: 2-8 (根据CPU核心数调整)
+
+# 日志记录级别
+logLevel: "INFO"
+  # 说明: 系统日志记录级别
+  # 可选值: "DEBUG", "INFO", "WARN", "ERROR"
+  # 建议: 生产环境使用INFO，调试使用DEBUG
+
+# 统计信息收集间隔（秒）
+statsCollectionInterval: 60
+  # 说明: 收集网络统计信息的时间间隔
+  # 建议值: 30-120
+
+# ===============================================
+# 7. 告警和响应配置
+# ===============================================
+
+# 告警阈值（触发告警的最小威胁数量）
+alertThreshold: 3
+  # 说明: 在时间窗口内触发告警的最小威胁检测数量
+  # 建议值: 2-5
+
+# 自动阻断阈值（自动阻断的威胁级别）
+autoBlockThreshold: "critical"
+  # 说明: 自动阻断连接的威胁级别阈值
+  # 可选值: "low", "medium", "high", "critical"
+  # 建议: 生产环境使用"high"或"critical"
+
+# 告警通知方式
+alertNotification: "console"
+  # 说明: 威胁告警的通知方式
+  # 可选值: "console", "file", "email", "syslog"
+  # 建议: 开发环境使用"console"，生产环境使用"file"或"syslog"
+
+# 告警邮件配置（如果使用邮件通知）
+emailConfig:
+  smtpServer: "smtp.example.com"
+  smtpPort: 587
+  username: "alerts@example.com"
+  password: "your_password"
+  recipients: ["admin@example.com", "security@example.com"]
+
+# ===============================================
+# 8. 白名单配置
+# ===============================================
+
+# 受信任的IP地址范围
+trustedIPRanges:
+  - "192.168.1.0/24"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+
+# 受信任的MAC地址
+trustedMACAddresses:
+  - "00:1B:44:11:3A:B7"
+  - "08:00:27:00:00:01"
+
+# 受信任的应用程序
+trustedApplications:
+  - "chrome.exe"
+  - "firefox.exe"
+  - "explorer.exe"
+
+# ===============================================
+# 9. 网络分段配置
+# ===============================================
+
+# 内部网络段
+internalNetworks:
+  - "192.168.1.0/24"
+  - "10.0.0.0/8"
+
+# DMZ网络段
+dmzNetworks:
+  - "192.168.2.0/24"
+
+# 外部网络段
+externalNetworks:
+  - "0.0.0.0/0"
+
+# ===============================================
+# 10. 高级威胁情报配置
+# ===============================================
+
+# 威胁情报源配置
+threatIntelligenceSources:
+  - name: "恶意IP黑名单"
+    url: "https://threatintel.example.com/ips"
+    updateInterval: 3600  # 更新间隔（秒）
+    enabled: true
+    
+  - name: "恶意域名列表"
+    url: "https://threatintel.example.com/domains"
+    updateInterval: 7200
+    enabled: true
+    
+  - name: "恶意文件哈希"
+    url: "https://threatintel.example.com/hashes"
+    updateInterval: 86400
+    enabled: false
+
+# 自定义威胁指标
+customThreatIndicators:
+  iocs:
+    - type: "ip"
+      value: "192.168.1.100"
+      description: "内部可疑主机"
+      severity: "medium"
+      
+    - type: "domain"
+      value: "malicious-domain.com"
+      description: "已知恶意域名"
+      severity: "high"
+      
+    - type: "hash"
+      value: "a1b2c3d4e5f6..."
+      description: "恶意软件文件哈希"
+      severity: "critical"
+
+# ===============================================
+# 配置验证和说明
+# ===============================================
+
+# 配置版本
+configVersion: "2.0"
+
+# 配置描述
+configDescription: "超详细的网络威胁检测配置，适用于企业级安全监控"
+
+# 适用环境
+applicableEnvironments:
+  - "企业网络"
+  - "数据中心"
+  - "云环境"
+  - "混合网络"
+
+# 配置注意事项
+notes: |
+  1. 此配置为高级配置，建议在生产环境前进行测试
+  2. 根据实际网络环境调整阈值参数
+  3. 定期更新威胁情报源以保持检测有效性
+  4. 监控系统性能，确保检测引擎正常运行
+  5. 定期审查检测日志和告警信息
+
+# 配置维护信息
+maintenance:
+  lastUpdated: "2024-01-01"
+  maintainer: "安全团队"
+  contact: "security@example.com"
+
+# ===============================================
+# 配置使用说明
+# ===============================================
+
+# 使用此配置的步骤:
+# 1. 将此文件保存为 'threat_detection_rules.yaml'
+# 2. 放置在 'config/' 目录下
+# 3. 启动Jshark应用程序
+# 4. 在威胁检测界面加载此配置
+# 5. 根据实际网络环境微调参数
+
+# 重要提醒:
+# - 修改配置后需要重新加载才能生效
+# - 建议定期备份配置文件
+# - 生产环境部署前请充分测试

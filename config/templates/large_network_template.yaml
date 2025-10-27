@@ -1,0 +1,42 @@
+# ===============================================
+# Jshark 大型网络配置模板
+# 模板类型: 大型网络 (适合大型网络环境)
+# ===============================================
+
+# 基本检测阈值配置 (适合大型网络)
+portScanThreshold: 25
+bruteForceThreshold: 15
+ddosThreshold: 250
+timeWindowMs: 45000
+dnsPacketThreshold: 75
+dnsResponseSizeThreshold: 3500
+largePacketSizeThreshold: 6000
+dataTransferThreshold: 1500000
+encryptedPacketThreshold: 20
+
+# 检测规则开关配置 (适合大型网络)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: true
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: true
+
+# 高级检测配置
+useAdvancedDetection: true
+hybridMode: true
+mlClassifierType: "RandomForest"
+
+# 自定义规则配置 (大型网络规则)
+customRules:
+  - name: "大型网络SQL注入检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE).*FROM"
+    severity: "high"
+    description: "检测大型网络SQL注入模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark大型网络配置模板"
+templateType: "LARGE_NETWORK"

@@ -1,0 +1,37 @@
+# ===============================================
+# Jshark 开发环境配置模板
+# 模板类型: 开发环境 (宽松设置，适合开发和测试)
+# ===============================================
+
+# 基本检测阈值配置 (宽松设置)
+portScanThreshold: 30
+bruteForceThreshold: 20
+ddosThreshold: 300
+timeWindowMs: 30000
+dnsPacketThreshold: 100
+dnsResponseSizeThreshold: 5000
+largePacketSizeThreshold: 8000
+dataTransferThreshold: 2000000
+encryptedPacketThreshold: 25
+
+# 检测规则开关配置 (仅启用基本检测)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: false
+enableInjectionDetection: false
+enableDataTheftDetection: false
+enableRansomwareDetection: false
+
+# 高级检测配置
+useAdvancedDetection: false
+hybridMode: false
+mlClassifierType: "Simple"
+
+# 自定义规则配置 (无自定义规则)
+customRules: []
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark开发环境配置模板"
+templateType: "DEVELOPMENT"

@@ -1,0 +1,492 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+
+group = 'com.Jshark'
+version = '1.0-SNAPSHOT'
+
+def minJavaVersion = JavaVersion.VERSION_17
+def maxJavaVersion = JavaVersion.VERSION_25
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.1')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    implementation 'org.pcap4j:pcap4j-core:1.8.2'
+    implementation 'org.pcap4j:pcap4j-packetfactory-static:1.8.2'
+    implementation 'org.xerial:sqlite-jdbc:3.42.0.0'
+    implementation 'com.formdev:flatlaf:3.2.5'
+    
+    // YAML配置支持
+    implementation 'org.yaml:snakeyaml:2.2'
+    
+    // JSON/YAML处理 - Jackson
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.16.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
+    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.16.1'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.16.1'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.16.1'
+    
+    // 机器学习库 - Weka
+    implementation 'nz.ac.waikato.cms.weka:weka-stable:3.8.6'
+    
+    // 规则/事件处理库 - Drools (更新到与Java 17+兼容的版本)
+    implementation 'org.drools:drools-core:8.44.0.Final'
+    implementation 'org.drools:drools-compiler:8.44.0.Final'
+    implementation 'org.drools:drools-decisiontables:8.44.0.Final'
+    implementation 'org.drools:drools-mvel:8.44.0.Final' // 添加MVEL支持以编译Drools规则
+    implementation 'org.kie:kie-api:8.44.0.Final'
+    
+    // Drools XML支持 (解决XMLSupport错误)
+    implementation 'org.drools:drools-xml-support:8.44.0.Final'
+    implementation 'org.kie:kie-internal:8.44.0.Final'
+    // 使用动态连接替代静态连接以支持字段提取器功能
+    implementation 'org.drools:drools-wiring-dynamic:8.44.0.Final'
+}
+
+application {
+    mainClass = 'com.Jshark.Main'
+}
+
+// 配置资源处理 - 修复版本
+sourceSets {
+    main {
+        resources {
+            srcDirs = ['src/main/resources']
+        }
+    }
+}
+
+// shadowJar 配置
+shadowJar {
+    archiveBaseName.set('Jshark')
+    archiveClassifier.set('')
+    archiveVersion.set('')
+    manifest {
+        attributes 'Main-Class': 'com.Jshark.Main'
+    }
+
+    // 正确的依赖包含方式
+    configurations = [project.configurations.runtimeClasspath]
+}
+
+// 设置主构建任务
+assemble.dependsOn shadowJar
+
+// 普通 jar 任务（可选）
+jar {
+    manifest {
+        attributes 'Main-Class': 'com.Jshark.Main'
+    }
+    enabled = false
+}
+
+// 配置构建目录到当前目录的build文件夹
+buildDir = file("build")
+
+java {
+    sourceCompatibility = minJavaVersion
+    targetCompatibility = minJavaVersion
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.fork = true
+    doFirst {
+        def currentJavaVersion = JavaVersion.current()
+        if (currentJavaVersion < minJavaVersion) {
+            throw new GradleException("编译失败：Java版本不能低于 ${minJavaVersion}，当前版本为 ${currentJavaVersion}")
+        }
+        if (currentJavaVersion > maxJavaVersion) {
+            throw new GradleException("编译失败：Java版本不能高于 ${maxJavaVersion}，当前版本为 ${currentJavaVersion}")
+        }
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// 发布任务配置
+task release(type: Copy, dependsOn: shadowJar) {
+    group = 'distribution'
+    description = '创建发布版本'
+    
+    from("${buildDir}/libs")
+    into "${buildDir}/distributions"
+    include '*.jar'
+    
+    // 复制配置文件
+    from('config') {
+        into 'config'
+    }
+    
+    // 复制文档
+    from('docs') {
+        into 'docs'
+    }
+    
+    // 创建启动脚本
+    doLast {
+        def launchScript = """@echo off
+REM JShark 网络威胁检测工具启动脚本
+if \"%~1\"==\"hide\" goto :hidden
+start \"\" /min \"%~f0\" hide
+exit /b
+
+:hidden
+java -jar \"%~dp0Jshark.jar\"
+exit /b 0
+"""
+        
+        file("${buildDir}/distributions/launch.bat").text = launchScript
+        
+        // 创建版本信息文件
+        def versionInfo = """JShark Network Threat Detection Tool
+Version: ${version}
+Build Date: ${new Date().format('yyyy-MM-dd HH:mm:ss')}
+Java Version: ${minJavaVersion}+
+"""
+        file("${buildDir}/distributions/VERSION.txt").text = versionInfo
+    }
+}
+
+// 创建ZIP发布包
+task releaseZip(type: Zip, dependsOn: release) {
+    group = 'distribution'
+    description = '创建ZIP格式的发布包'
+    
+    archiveFileName = "JShark-${version}.zip"
+    destinationDirectory = file("${buildDir}/distributions")
+    
+    from("${buildDir}/distributions") {
+        exclude '*.zip'
+    }
+}
+
+// 版本管理任务
+task incrementVersion {
+    group = 'versioning'
+    description = '递增版本号'
+    
+    doLast {
+        def currentVersion = version
+        if (currentVersion.endsWith('-SNAPSHOT')) {
+            // 如果是快照版本，移除SNAPSHOT后缀
+            version = currentVersion.replace('-SNAPSHOT', '')
+        } else {
+            // 递增修订版本号
+            def versionParts = currentVersion.split('\\.')
+            if (versionParts.length >= 3) {
+                def patch = versionParts[2].toInteger() + 1
+                version = "${versionParts[0]}.${versionParts[1]}.${patch}"
+            }
+        }
+        
+        // 更新build.gradle文件中的版本号
+        def buildFile = file('build.gradle')
+        def buildContent = buildFile.text
+        buildContent = buildContent.replaceFirst(/version = '${currentVersion}'/, "version = '${version}'")
+        buildFile.text = buildContent
+        
+        println "版本号已更新: ${currentVersion} -> ${version}"
+    }
+}
+
+task createSnapshot {
+    group = 'versioning'
+    description = '创建快照版本'
+    
+    doLast {
+        def currentVersion = version
+        if (!currentVersion.endsWith('-SNAPSHOT')) {
+            version = "${currentVersion}-SNAPSHOT"
+            
+            // 更新build.gradle文件中的版本号
+            def buildFile = file('build.gradle')
+            def buildContent = buildFile.text
+            buildContent = buildContent.replaceFirst(/version = '${currentVersion}'/, "version = '${version}'")
+            buildFile.text = buildContent
+            
+            println "已创建快照版本: ${version}"
+        } else {
+            println "当前已经是快照版本: ${version}"
+        }
+    }
+}
+
+// 发布到本地Maven仓库
+apply plugin: 'maven-publish'
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            
+            // 添加shadowJar作为发布工件
+            artifact(tasks.shadowJar) {
+                classifier = ''
+            }
+            
+            pom {
+                name = 'JShark'
+                description = 'Network Threat Detection Tool'
+                url = 'https://gitee.com/bzhanyiqiua/jshark'
+                
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/licenses/MIT'
+                    }
+                }
+                
+                developers {
+                    developer {
+                        id = 'developer'
+                        name = 'BiliBili-YIQIUA'
+                        email = 'lx2814913517@163.com'
+                    }
+                }
+            }
+        }
+    }
+    
+    repositories {
+        mavenLocal()
+        // 如果需要发布到远程仓库，可以添加以下配置：
+        /*
+        maven {
+            url = 'https://your-repo-url'
+            credentials {
+                username = project.findProperty('repoUsername') ?: ''
+                password = project.findProperty('repoPassword') ?: ''
+            }
+        }
+        */
+    }
+}
+
+// 创建完整的发布流程
+task fullRelease {
+    group = 'distribution'
+    description = '执行完整的发布流程：清理、测试、构建、发布'
+    
+    dependsOn clean, test, releaseZip
+    
+    doLast {
+        println "发布完成！发布包位置: ${buildDir}/distributions/JShark-${version}.zip"
+        println "包含以下文件："
+        fileTree("${buildDir}/distributions").visit { details ->
+            if (!details.file.name.endsWith('.zip')) {
+                println "  - ${details.file.name}"
+            }
+        }
+    }
+}
+
+// 创建开发构建任务
+task devBuild {
+    group = 'build'
+    description = '快速开发构建（跳过测试）'
+    
+    dependsOn shadowJar
+    
+    doLast {
+        println "开发构建完成！JAR文件位置: ${buildDir}/libs/Jshark.jar"
+    }
+}
+
+// 显示构建信息
+task buildinfo {
+    group = 'help'
+    description = '显示当前构建信息'
+    
+    doLast {
+        println "=== JShark 构建信息 ==="
+        println "项目版本: ${version}"
+        println "Java版本: ${minJavaVersion}"
+        println "构建目录: ${buildDir}"
+        println "主类: ${application.mainClass.get()}"
+        println "依赖数量: ${configurations.runtimeClasspath.allDependencies.size()}"
+        println "========================"
+    }
+}
+
+// 创建发布版JAR包（不包含依赖）
+task releaseJar(type: Jar, dependsOn: classes) {
+    group = 'distribution'
+    description = '构建发布版JAR包（不包含依赖）'
+    
+    archiveBaseName = 'Jshark'
+    archiveClassifier = 'release'
+    archiveVersion = version
+    
+    from sourceSets.main.output
+    
+    manifest {
+        attributes(
+            'Main-Class': 'com.Jshark.Main',
+            'Implementation-Title': 'JShark Network Threat Detection Tool',
+            'Implementation-Version': version,
+            'Implementation-Vendor': 'JShark Team',
+            'Built-By': System.getProperty('user.name'),
+            'Built-Date': new Date().format('yyyy-MM-dd HH:mm:ss'),
+            'Created-By': "Gradle ${gradle.gradleVersion}",
+            'Build-Jdk': System.getProperty('java.version')
+        )
+    }
+    
+    doLast {
+        println "发布版JAR包构建完成: ${archiveFile.get()}"
+        println "文件大小: ${file(archiveFile.get()).length()} bytes"
+    }
+}
+
+// 创建完整发布版（包含所有依赖）
+task releaseFatJar(type: com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'distribution'
+    description = '构建完整发布版JAR包（包含所有依赖）'
+    
+    archiveBaseName = 'Jshark'
+    archiveClassifier = 'fat'
+    archiveVersion = version
+    
+    from sourceSets.main.output
+    configurations = [project.configurations.runtimeClasspath]
+    
+    manifest {
+        attributes(
+            'Main-Class': 'com.Jshark.Main',
+            'Implementation-Title': 'JShark Network Threat Detection Tool',
+            'Implementation-Version': version,
+            'Implementation-Vendor': 'JShark Team',
+            'Built-By': System.getProperty('user.name'),
+            'Built-Date': new Date().format('yyyy-MM-dd HH:mm:ss'),
+            'Created-By': "Gradle ${gradle.gradleVersion}",
+            'Build-Jdk': System.getProperty('java.version')
+        )
+    }
+    
+    // 排除不必要的文件
+    exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA'
+    
+    doLast {
+        println "完整发布版JAR包构建完成: ${archiveFile.get()}"
+        println "文件大小: ${file(archiveFile.get()).length()} bytes"
+    }
+}
+
+// 创建签名发布版任务
+task signReleaseJar {
+    group = 'distribution'
+    description = '对发布版JAR包进行签名'
+    
+    dependsOn releaseJar, releaseFatJar
+    
+    doLast {
+        def jars = [releaseJar.archiveFile.get(), releaseFatJar.archiveFile.get()]
+        
+        jars.each { jarFile ->
+            def jarName = jarFile.name
+            def signatureFile = new File(jarFile.parent, "${jarName}.asc")
+            
+            println "为 ${jarName} 创建签名文件..."
+            
+            // 这里可以添加实际的签名逻辑
+            // 例如使用GPG或其他签名工具
+            signatureFile.text = "签名文件: ${jarName}\n生成时间: ${new Date().format('yyyy-MM-dd HH:mm:ss')}\n"
+            
+            println "签名文件已创建: ${signatureFile}"
+        }
+    }
+}
+
+// 创建发布版构建流程
+task buildRelease {
+    group = 'distribution'
+    description = '执行完整的发布版构建流程'
+    
+    dependsOn clean, test, releaseJar, releaseFatJar, signReleaseJar
+    
+    doLast {
+        println "=== 发布版构建完成 ==="
+        println "构建时间: ${new Date().format('yyyy-MM-dd HH:mm:ss')}"
+        println "构建版本: ${version}"
+        println ""
+        println "生成的JAR包:"
+        println "- 标准发布版: ${releaseJar.archiveFile.get()}"
+        println "- 完整发布版: ${releaseFatJar.archiveFile.get()}"
+        println ""
+        println "文件信息:"
+        [releaseJar, releaseFatJar].each { task ->
+            def file = task.archiveFile.get()
+            println "- ${file.name}: ${file.length()} bytes"
+        }
+        println "===================="
+    }
+}
+
+// 创建发布版验证任务
+task verifyRelease {
+    group = 'verification'
+    description = '验证发布版JAR包的完整性'
+    
+    dependsOn releaseJar, releaseFatJar
+    
+    doLast {
+        def jars = [releaseJar.archiveFile.get(), releaseFatJar.archiveFile.get()]
+        
+        jars.each { jarFile ->
+            println "验证JAR包: ${jarFile.name}"
+            
+            // 检查文件是否存在
+            if (!jarFile.exists()) {
+                throw new GradleException("JAR文件不存在: ${jarFile}")
+            }
+            
+            // 检查文件大小
+            if (jarFile.length() == 0) {
+                throw new GradleException("JAR文件为空: ${jarFile}")
+            }
+            
+            // 检查是否为有效的JAR文件
+            try {
+                def jar = new java.util.jar.JarFile(jarFile)
+                def manifest = jar.manifest
+                
+                if (manifest == null) {
+                    throw new GradleException("JAR文件缺少清单文件: ${jarFile}")
+                }
+                
+                def mainClass = manifest.mainAttributes.getValue('Main-Class')
+                if (mainClass != 'com.Jshark.Main') {
+                    throw new GradleException("JAR文件主类不正确: ${mainClass}")
+                }
+                
+                println "✓ ${jarFile.name} 验证通过 (主类: ${mainClass}, 条目数: ${jar.size()})"
+                jar.close()
+                
+            } catch (Exception e) {
+                throw new GradleException("JAR文件验证失败: ${e.message}")
+            }
+        }
+        
+        println "所有JAR包验证通过！"
+    }
+}
+
+
+
+// 编译优化配置
+compileJava {
+    options.debugOptions.debugLevel = 'none'
+    options.compilerArgs += ['-g:none']  // 不生成调试信息
+    options.compilerArgs += ['-encoding', 'UTF-8']  // 设置UTF-8编码
+    options.encoding = 'UTF-8'
+}

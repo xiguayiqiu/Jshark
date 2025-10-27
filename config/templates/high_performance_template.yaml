@@ -1,0 +1,42 @@
+# ===============================================
+# Jshark 高性能配置模板
+# 模板类型: 高性能 (优化性能，适合高流量环境)
+# ===============================================
+
+# 基本检测阈值配置 (优化性能)
+portScanThreshold: 20
+bruteForceThreshold: 12
+ddosThreshold: 200
+timeWindowMs: 30000
+dnsPacketThreshold: 50
+dnsResponseSizeThreshold: 2500
+largePacketSizeThreshold: 4000
+dataTransferThreshold: 1000000
+encryptedPacketThreshold: 15
+
+# 检测规则开关配置 (禁用部分检测以提升性能)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: false
+enableInjectionDetection: false
+enableDataTheftDetection: false
+enableRansomwareDetection: false
+
+# 高级检测配置
+useAdvancedDetection: false
+hybridMode: false
+mlClassifierType: "Simple"
+
+# 自定义规则配置 (简化规则)
+customRules:
+  - name: "基本SQL注入检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE).*FROM"
+    severity: "high"
+    description: "检测基本SQL注入模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark高性能配置模板"
+templateType: "HIGH_PERFORMANCE"

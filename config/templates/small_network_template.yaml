@@ -1,0 +1,42 @@
+# ===============================================
+# Jshark 小型网络配置模板
+# 模板类型: 小型网络 (适合小型网络环境)
+# ===============================================
+
+# 基本检测阈值配置 (适合小型网络)
+portScanThreshold: 8
+bruteForceThreshold: 4
+ddosThreshold: 80
+timeWindowMs: 120000
+dnsPacketThreshold: 20
+dnsResponseSizeThreshold: 1200
+largePacketSizeThreshold: 1800
+dataTransferThreshold: 200000
+encryptedPacketThreshold: 6
+
+# 检测规则开关配置 (适合小型网络)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: false
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: false
+
+# 高级检测配置
+useAdvancedDetection: false
+hybridMode: false
+mlClassifierType: "Simple"
+
+# 自定义规则配置 (小型网络规则)
+customRules:
+  - name: "小型网络SQL注入检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE).*FROM"
+    severity: "high"
+    description: "检测小型网络SQL注入模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark小型网络配置模板"
+templateType: "SMALL_NETWORK"

@@ -1,0 +1,42 @@
+# ===============================================
+# Jshark 生产环境配置模板
+# 模板类型: 生产环境 (严格设置，适合生产环境)
+# ===============================================
+
+# 基本检测阈值配置 (平衡设置)
+portScanThreshold: 10
+bruteForceThreshold: 6
+ddosThreshold: 100
+timeWindowMs: 90000
+dnsPacketThreshold: 25
+dnsResponseSizeThreshold: 1500
+largePacketSizeThreshold: 2000
+dataTransferThreshold: 300000
+encryptedPacketThreshold: 8
+
+# 检测规则开关配置 (启用关键检测)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: true
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: true
+
+# 高级检测配置
+useAdvancedDetection: true
+hybridMode: true
+mlClassifierType: "J48"
+
+# 自定义规则配置 (生产环境规则)
+customRules:
+  - name: "生产环境SQL注入检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE).*FROM"
+    severity: "high"
+    description: "检测生产环境SQL注入模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark生产环境配置模板"
+templateType: "PRODUCTION"

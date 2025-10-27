@@ -1,0 +1,47 @@
+# ===============================================
+# Jshark 云环境配置模板
+# 模板类型: 云环境 (适合云环境部署)
+# ===============================================
+
+# 基本检测阈值配置 (适合云环境)
+portScanThreshold: 18
+bruteForceThreshold: 10
+ddosThreshold: 180
+timeWindowMs: 60000
+dnsPacketThreshold: 40
+dnsResponseSizeThreshold: 2200
+largePacketSizeThreshold: 3500
+dataTransferThreshold: 800000
+encryptedPacketThreshold: 12
+
+# 检测规则开关配置 (适合云环境)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: true
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: true
+
+# 高级检测配置
+useAdvancedDetection: true
+hybridMode: true
+mlClassifierType: "J48"
+
+# 自定义规则配置 (云环境规则)
+customRules:
+  - name: "云环境API滥用检测"
+    pattern: "(?i)(api|rest|graphql).*(key|token|secret).*(exposed|leaked)"
+    severity: "high"
+    description: "检测云环境API密钥泄露"
+    category: "cloud"
+  - name: "云存储异常访问"
+    pattern: "(?i)(s3|bucket|blob|storage).*(public|unauthenticated)"
+    severity: "medium"
+    description: "检测云存储公开访问"
+    category: "cloud"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark云环境配置模板"
+templateType: "CLOUD_ENVIRONMENT"

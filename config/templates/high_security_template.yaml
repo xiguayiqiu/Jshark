@@ -1,0 +1,52 @@
+# ===============================================
+# Jshark 高安全性配置模板
+# 模板类型: 高安全性 (增强检测，适合安全要求高的环境)
+# ===============================================
+
+# 基本检测阈值配置 (严格设置)
+portScanThreshold: 5
+bruteForceThreshold: 3
+ddosThreshold: 50
+timeWindowMs: 120000
+dnsPacketThreshold: 15
+dnsResponseSizeThreshold: 1000
+largePacketSizeThreshold: 1500
+dataTransferThreshold: 100000
+encryptedPacketThreshold: 5
+
+# 检测规则开关配置 (启用所有检测)
+enablePortScanDetection: true
+enableBruteForceDetection: true
+enableDDoSDetection: true
+enableReflectionDetection: true
+enableInjectionDetection: true
+enableDataTheftDetection: true
+enableRansomwareDetection: true
+
+# 高级检测配置
+useAdvancedDetection: true
+hybridMode: true
+mlClassifierType: "RandomForest"
+
+# 自定义规则配置 (详细规则)
+customRules:
+  - name: "SQL注入尝试检测"
+    pattern: "(?i)(SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE).*\\bFROM\\b.*(?i)(WHERE|ORDER BY|GROUP BY|HAVING|UNION)"
+    severity: "high"
+    description: "检测常见的SQL注入攻击模式"
+    category: "injection"
+  - name: "XSS攻击尝试检测"
+    pattern: "(?i)<script.*?>.*?</script>|javascript:|onerror=|onload=|onclick="
+    severity: "high"
+    description: "检测跨站脚本攻击模式"
+    category: "injection"
+  - name: "命令注入尝试检测"
+    pattern: "(?i)(\\|\\||\\&\\&|;|\\x0a|\\x0d|\\$\\\(\\{|\\{)).*(cat|ls|whoami|wget|curl|grep|awk|cut)"
+    severity: "critical"
+    description: "检测命令注入攻击模式"
+    category: "injection"
+
+# 配置元数据
+configVersion: "2.0"
+configDescription: "Jshark高安全性配置模板"
+templateType: "HIGH_SECURITY"
